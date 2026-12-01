@@ -15,8 +15,8 @@
              {%- endif -%}
           {% elif media.type == "video" %}
              data-pswp-type="video"
-             data-pswp-width="800"
-             data-pswp-height="600"
+             data-pswp-width="{{ media.size.width | default(800) }}"
+             data-pswp-height="{{ media.size.height | default(600) }}"
           {% endif %}
           >
             <img src="{{ media.thumbnail }}" alt="{{ media.title }}" />

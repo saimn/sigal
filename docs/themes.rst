@@ -27,7 +27,9 @@ Sigal comes with three themes, located in the ``sigal/themes`` folder:
 
 **photoswipe**:
     `source <http://photoswipe.com/>`__, `demo
-    <https://saimn.github.io/sigal-demo/photoswipe/>`__.
+    <https://saimn.github.io/sigal-demo/photoswipe/>`__. Video slides use the pixel dimensions of the
+    published video. If the configured converter cannot read them, the theme
+    uses 800 by 600 pixels.
 
 The ``themes`` folder also includes a ``default`` theme. This theme cannot be
 used on its own, instead, it contains Jinja2 templates that are used by the

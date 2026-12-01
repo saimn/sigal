@@ -21,6 +21,21 @@ def test_video_size():
     assert size_src == (0, 0)
 
 
+@pytest.mark.parametrize(
+    "rotation, expected",
+    [
+        ("rotate : 90\r\n", (98, 240)),
+        ("displaymatrix: rotation of -90.00 degrees\n", (98, 240)),
+        ("displaymatrix: rotation of 180.00 degrees\n", (240, 98)),
+    ],
+)
+def test_video_size_rotation(rotation, expected):
+    metadata = f"Stream #0:0: Video: h264, 240x98\n  {rotation}"
+    with patch("sigal.video.subprocess.run") as run:
+        run.return_value.stderr = metadata.encode()
+        assert video_size("rotated.mp4") == expected
+
+
 def test_generate_thumbnail(tmpdir):
     outname = str(tmpdir.join("test.jpg"))
     generate_thumbnail(SRCFILE, outname, (50, 50), 5)
