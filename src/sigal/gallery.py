@@ -6,6 +6,8 @@
 # Copyright (c) 2018      - Edwin Steele
 # Copyright (c) 2021      - Tim AtLee
 
+# Video size support contributed by OpenAI Codex.
+
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to
 # deal in the Software without restriction, including without limitation the
@@ -328,6 +330,20 @@ class Video(Media):
             self.mime = get_mime(ext)
         else:
             self.mime = get_mime(self.src_ext)
+
+    @cached_property
+    def size(self):
+        """The dimensions of the published video, when available."""
+        try:
+            width, height = video.video_size(
+                self.dst_path, converter=self.settings["video_converter"]
+            )
+        except OSError as exc:
+            self.logger.warning("Could not read size of %s: %s", self.dst_path, exc)
+            return None
+        if width and height:
+            return {"width": width, "height": height}
+        return None
 
     @cached_property
     def date(self):

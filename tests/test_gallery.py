@@ -342,6 +342,26 @@ def test_gallery(settings, tmp_path, caplog):
         logger.setLevel(logging.INFO)
 
 
+def test_photoswipe_video_dimensions(settings, tmp_path):
+    settings.update(
+        source=join(settings["source"], "video"),
+        destination=str(tmp_path),
+        video_size=(125, 50),
+        files_to_copy=[],
+    )
+    Gallery(settings, ncpu=1).build()
+    html = (tmp_path / "index.html").read_text()
+    assert 'data-pswp-width="122"' in html
+    assert 'data-pswp-height="50"' in html
+
+    # Existing videos and thumbnails can be reused without a converter.
+    settings["video_converter"] = str(tmp_path / "missing-ffmpeg")
+    Gallery(settings, ncpu=1).build()
+    html = (tmp_path / "index.html").read_text()
+    assert 'data-pswp-width="800"' in html
+    assert 'data-pswp-height="600"' in html
+
+
 def test_custom_theme(settings, tmp_path, caplog):
     theme_path = tmp_path / "mytheme"
     tpl_path = theme_path / "templates"

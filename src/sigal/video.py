@@ -2,6 +2,8 @@
 # Copyright (c) 2013-2026 - Simon Conseil
 # Copyright (c)      2021 - Keith Feldman
 
+# Display matrix handling contributed by OpenAI Codex.
+
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to
 # deal in the Software without restriction, including without limitation the
@@ -66,7 +68,9 @@ def video_size(source, converter="ffmpeg"):
     stderr = res.stderr.decode("utf8", errors="ignore")
     pattern = re.compile(r"Stream.*Video.* ([0-9]+)x([0-9]+)")
     match = pattern.search(stderr)
-    rot_pattern = re.compile(r"rotate\s*:\s*-?(90|270)")
+    rot_pattern = re.compile(
+        r"(?:rotate\s*:\s*|displaymatrix: rotation of )-?(?:90|270)(?:\.0+)?(?=\s|$)"
+    )
     rot_match = rot_pattern.search(stderr)
 
     if match:
