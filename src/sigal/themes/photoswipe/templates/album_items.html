@@ -3,7 +3,7 @@
   {% include 'download_zip.html' %}
   {% include 'map.html' %}
   <div class="gallery">
-    {% for media in album.medias %}
+    {% for media in album.visible_medias %}
       {% if media.thumbnail %}
         <figure class="gallery__img--{{ "main" if loop.first else "secondary" }} thumbnail">
           <a href="{{ media.url }}"

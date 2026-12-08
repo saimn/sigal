@@ -20,6 +20,15 @@ gallery:
 - *Title*: the gallery title.
 - *Thumbnail*: the thumbnail that will be used in the parent directory to
   represent the gallery.
+- *Hide_thumbnail*: Set this to ``true`` to keep the image named by
+  *Thumbnail* out of the album's photo list. Sigal processes the cover and
+  displays its thumbnail in the parent album. For example::
+
+      Thumbnail: cover.jpg
+      Hide_thumbnail: true
+
+  Custom themes can iterate over ``album.visible_medias`` to respect this setting.
+
 - *Author*: the author of the gallery, if present it is used instead of the
   author setting.
 - *Sort*: the sort order for the sub-albums of this album. If prefixed with

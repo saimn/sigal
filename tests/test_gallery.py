@@ -9,6 +9,7 @@ import pytest
 from PIL import Image as PILImage
 
 from sigal.gallery import Album, Gallery, Image, Media, Video
+from sigal.utils import init_plugins
 from sigal.video import SubprocessException
 
 try:
@@ -455,3 +456,63 @@ def test_thumbnail_with_img_format(settings, tmp_path, thumbnail):
     assert (tmp_path / "build" / "test1" / "outdoor.tn.jpg").is_file()
     index = (tmp_path / "build" / "index.html").read_text()
     assert 'src="./test1/outdoor.tn.jpg" class="album_thumb"' in index
+
+
+@pytest.mark.parametrize("theme", ["colorbox", "galleria", "photoswipe"])
+@pytest.mark.parametrize("cover_only", [False, True])
+def test_album_cover_can_be_hidden(
+    settings, tmp_path, theme, cover_only, disconnect_signals
+):
+    source = tmp_path / "source"
+    album = source / "walk"
+    album.mkdir(parents=True)
+    image = PILImage.new("RGB", (60, 40))
+    image.save(album / "cover.png")
+    if not cover_only:
+        image.save(album / "trail.png")
+    (album / "index.md").write_text("Thumbnail: cover.png\nHide_thumbnail: true\n")
+    output = tmp_path / "output"
+    settings.update(source=str(source), destination=str(output), theme=theme)
+    if theme == "colorbox":
+        settings["plugins"] = ["sigal.plugins.media_page"]
+        init_plugins(settings)
+    Gallery(settings, ncpu=1).build()
+
+    assert (output / "walk" / "thumbnails" / "cover.tn.png").is_file()
+    assert "walk/thumbnails/cover.tn.png" in (output / "index.html").read_text()
+    page = (output / "walk" / "index.html").read_text()
+    assert "cover.png" not in page
+    assert "cover.tn.png" not in page
+    if not cover_only:
+        assert "trail.png" in page
+        if theme == "colorbox":
+            media_page = (output / "walk" / "trail.png.html").read_text()
+            assert "cover.png" not in media_page
+    assert not (output / "walk" / "cover.png.html").exists()
+
+
+@pytest.mark.parametrize("hide_thumbnail", ["true", "false"])
+def test_converted_cover_with_lazy_thumbnails(settings, tmp_path, hide_thumbnail):
+    source = tmp_path / "pictures"
+    album = source / "week one"
+    album.mkdir(parents=True)
+    PILImage.new("RGB", (60, 40)).save(album / "cover photo.png")
+    (album / "index.md").write_text(
+        f"Thumbnail: thumbnails/cover photo.tn.jpg\nHide_thumbnail: {hide_thumbnail}\n"
+    )
+    output = tmp_path / "output"
+    settings.update(
+        source=str(source),
+        destination=str(output),
+        img_format="JPEG",
+        make_thumbs=False,
+    )
+    Gallery(settings, ncpu=1).build()
+
+    assert (output / "week one" / "thumbnails" / "cover photo.tn.jpg").is_file()
+    assert (
+        "week%20one/thumbnails/cover%20photo.tn.jpg"
+        in (output / "index.html").read_text()
+    )
+    page = (output / "week one" / "index.html").read_text()
+    assert ("cover%20photo.jpg" in page) == (hide_thumbnail == "false")

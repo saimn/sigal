@@ -5,6 +5,7 @@
 # Copyright (c) 2017      - Mate Lakat
 # Copyright (c) 2018      - Edwin Steele
 # Copyright (c) 2021      - Tim AtLee
+# Copyright (c) 2026      - Hitanshu Singh
 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to
@@ -546,6 +547,27 @@ class Album:
         signals.medias_sorted.send(self)
 
     @property
+    def _hidden_cover(self):
+        if self.meta.get("hide_thumbnail", [""])[0].lower() != "true":
+            return None
+        thumbnail = self.meta.get("thumbnail", [""])[0]
+        if thumbnail:
+            name = os.path.normpath(thumbnail)
+            return next(
+                (m for m in self.medias if name in (m.src_filename, m.thumb_name)),
+                None,
+            )
+        return None
+
+    @property
+    def visible_medias(self):
+        """Media displayed on album pages, in album order."""
+        cover = self._hidden_cover
+        if cover is None:
+            return self.medias
+        return [media for media in self.medias if media is not cover]
+
+    @property
     def images(self):
         """List of images (:class:`~sigal.gallery.Image`)."""
         for media in self.medias:
@@ -585,10 +607,20 @@ class Album:
             # stop if it is already set
             return self._thumbnail
 
+        def _join_url(a, b):
+            return "./" + os.path.normpath(url_quote(a) + "/" + b).replace(os.sep, "/")
+
         # Test the thumbnail from the Markdown file.
         thumbnail = self.meta.get("thumbnail", [""])[0]
 
         if thumbnail:
+            cover = self._hidden_cover
+            if cover is not None:
+                # Accessing the thumbnail also creates it when make_thumbs is off.
+                thumb_url = cover.thumbnail
+                if thumb_url:
+                    self._thumbnail = _join_url(self.name, thumb_url)
+                return self._thumbnail
             # if thumbnail is set in the markdown, it can be either the
             # original filename or the generated name after format conversion
             if isfile(join(self.src_path, thumbnail)):
@@ -596,9 +628,6 @@ class Album:
             self._thumbnail = url_from_path(join(self.name, thumbnail))
             self.logger.debug("Thumbnail for %r : %s", self, self._thumbnail)
             return self._thumbnail
-
-        def _join_url(a, b):
-            return "./" + os.path.normpath(url_quote(a) + "/" + b)
 
         # find and return the first landscape image
         for f in self.medias:
@@ -696,7 +725,11 @@ class Album:
     @property
     def show_map(self):
         """Check if we have at least one photo with GPS location in the album"""
-        return any(image.has_location() for image in self.images)
+        return any(
+            media.has_location()
+            for media in self.visible_medias
+            if media.type == "image"
+        )
 
     @cached_property
     def zip(self):

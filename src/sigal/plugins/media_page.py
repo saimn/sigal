@@ -1,5 +1,6 @@
 # Copyright (c) 2009-2026 - Simon Conseil
 # Copyright (c)      2014 - Jamie Starke
+# Copyright (c)      2026 - Hitanshu Singh
 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to
@@ -74,7 +75,7 @@ def generate_media_pages(gallery):
     writer = PageWriter(gallery.settings, index_title=gallery.title)
 
     for album in gallery.albums.values():
-        medias = album.medias
+        medias = album.visible_medias
         next_medias = medias[1:] + [None]
         previous_medias = [None] + medias[:-1]
 

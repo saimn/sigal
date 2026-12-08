@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width">
     {% include 'default_head.html' %}
 
-{% if album.medias %}
+{% if album.visible_medias %}
     <link rel="stylesheet" href="{{ theme.url }}/photoswipe.css">
     <script type="module">
     import PhotoSwipeLightbox from '{{ theme.url }}/photoswipe-lightbox.esm.min.js';
