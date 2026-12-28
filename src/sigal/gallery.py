@@ -31,6 +31,7 @@ import multiprocessing
 import os
 import pickle
 import random
+import re
 import sys
 from collections import defaultdict
 from datetime import datetime
@@ -66,6 +67,20 @@ from .utils import (
 )
 from .video import process_video
 from .writer import AlbumListPageWriter, AlbumPageWriter
+
+
+def _normalize_sort_value(value):
+    """Treat a hyphen between digits as a separator, not a minus sign.
+
+    With ``ns.SIGNED``, natsort reads ``2025-09`` as ``2025`` and ``-9``,
+    which sorts date-like album names by descending month. A leading
+    negative value such as ``-10`` (used for ``meta.order``) must keep
+    sorting as a negative number, so only hyphens between two digits
+    are normalized.
+    """
+    if isinstance(value, str):
+        return re.sub(r"(?<=\d)-(?=\d)", " ", value)
+    return value
 
 
 class Media:
@@ -517,7 +532,10 @@ class Album:
                         continue
                 return ""
 
-            key = natsort_keygen(key=sort_key, alg=ns.SIGNED | ns.LOCALE)
+            key = natsort_keygen(
+            key=lambda s: _normalize_sort_value(sort_key(s)),
+            alg=ns.SIGNED | ns.LOCALE,
+        )
             self.subdirs.sort(key=key, reverse=reverse)
 
         signals.albums_sorted.send(self)
@@ -532,12 +550,12 @@ class Album:
             elif medias_sort_attr.startswith("meta."):
                 meta_key = medias_sort_attr.split(".", 1)[1]
                 key = natsort_keygen(
-                    key=lambda s: s.meta.get(meta_key, [""])[0],
+                    key=lambda s: _normalize_sort_value(s.meta.get(meta_key, [""])[0]),
                     alg=ns.SIGNED | ns.LOCALE,
                 )
             else:
                 key = natsort_keygen(
-                    key=lambda s: getattr(s, medias_sort_attr),
+                    key=lambda s: _normalize_sort_value(getattr(s, medias_sort_attr)),
                     alg=ns.SIGNED | ns.LOCALE,
                 )
 
