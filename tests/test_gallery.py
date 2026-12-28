@@ -273,6 +273,25 @@ def test_albums_sort(settings):
     assert [d.name for d in a.albums] == list(["test1", "test3", "test2"])
 
 
+def test_albums_sort_date_like_names(settings):
+    gal = Gallery(settings, ncpu=1)
+    album = REF["dir1"]
+    settings["albums_sort_reverse"] = False
+    a = Album("dir1", settings, album["subdirs"], album["medias"], gal)
+    for d, name in zip(a.albums, ["2025-09", "2025-06", "2025-08"]):
+        d.name = name
+        d.title = name
+        d.meta = {}
+    a.sort_subdirs("")
+    assert [d.name for d in a.albums] == ["2025-06", "2025-08", "2025-09"]
+
+    # A leading negative meta.order must still sort as a negative number.
+    for d, order in zip(a.albums, ["02", "-10", "03"]):
+        d.meta = {"order": [order]}
+    a.sort_subdirs("meta.order")
+    assert [d.meta["order"][0] for d in a.albums] == ["-10", "02", "03"]
+
+
 def test_medias_sort(settings):
     gal = Gallery(settings, ncpu=1)
     album = REF["dir1/test2"]
